@@ -30,6 +30,86 @@ public sealed class GameEngine
         RevealArea(row,col);
         if(RevealedSafeCells==Difficulty.Rows*Difficulty.Columns-Difficulty.Mines){IsGameOver=true;IsWon=true;}
     }
+
+    public void Chord(int row, int col)
+    {
+        if (IsGameOver) return;
+
+        var selected = Cells[row, col];
+
+        // Быстрое открытие работает только на открытой клетке с цифрой
+        if (!selected.IsRevealed || selected.AdjacentMines == 0)
+            return;
+
+        var neighbours = Neighbours(row, col).ToList();
+
+        // Проверяем, совпадает ли число флажков с цифрой
+        int flags = neighbours.Count(p => Cells[p.r, p.c].IsFlagged);
+
+        if (flags != selected.AdjacentMines)
+            return;
+
+        // Открываем все соседние клетки
+        foreach (var p in neighbours)
+        {
+            var cell = Cells[p.r, p.c];
+
+            if (cell.IsRevealed || cell.IsFlagged)
+                continue;
+
+            if (cell.IsMine)
+            {
+                cell.IsRevealed = true;
+                IsGameOver = true;
+                IsWon = false;
+                break;
+            }
+
+            RevealArea(p.r, p.c);
+        }
+
+        // Проверяем победу
+        if (!IsGameOver &&
+            RevealedSafeCells == Difficulty.Rows * Difficulty.Columns - Difficulty.Mines)
+        {
+            IsGameOver = true;
+            IsWon = true;
+        }
+    }
+
+
+    public void AutoFlag(int row, int col)
+    {
+        if (IsGameOver) return;
+
+        var selected = Cells[row, col];
+
+        if (!selected.IsRevealed || selected.AdjacentMines == 0)
+            return;
+
+        var neighbours = Neighbours(row, col).ToList();
+
+        int flags = neighbours.Count(p => Cells[p.r, p.c].IsFlagged);
+        int needed = selected.AdjacentMines - flags;
+
+        var closedCells = neighbours
+            .Where(p => !Cells[p.r, p.c].IsRevealed &&
+                        !Cells[p.r, p.c].IsFlagged)
+            .ToList();
+
+        // Ставим флажки, только если все оставшиеся клетки
+        // действительно должны быть отмечены
+        if (needed <= 0 || closedCells.Count != needed)
+            return;
+
+        foreach (var p in closedCells)
+        {
+            Cells[p.r, p.c].IsFlagged = true;
+            FlagsCount++;
+        }
+    }
+
+
     private void PlaceMines(int safeRow,int safeCol)
     {
         var candidates=new List<(int r,int c)>();

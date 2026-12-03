@@ -36,13 +36,52 @@ public sealed class MainForm : Form
             b.FlatAppearance.BorderColor=Color.SlateGray;b.MouseUp+=CellMouseUp;_buttons[r,c]=b;_board.Controls.Add(b,c,r);
         }}_board.ResumeLayout();
     }
-    private void CellMouseUp(object? sender,MouseEventArgs e)
+
+    private void CellMouseUp(object? sender, MouseEventArgs e)
     {
-        if(sender is not Button b || b.Tag is not ValueTuple<int,int> pos)return;
-        if(e.Button==MouseButtons.Right)_game.ToggleFlag(pos.Item1,pos.Item2);
-        else if(e.Button==MouseButtons.Left){_game.Reveal(pos.Item1,pos.Item2);if(!_timer.Enabled&&!_game.IsGameOver)_timer.Start();}
-        UpdateBoard();UpdateCounters();CheckEnd();
+        if (sender is not Button b ||
+            b.Tag is not ValueTuple<int, int> pos)
+            return;
+
+        int row = pos.Item1;
+        int col = pos.Item2;
+
+        if (e.Button == MouseButtons.Left)
+        {
+            if (_game.Cells[row, col].IsRevealed)
+            {
+                if ((ModifierKeys & Keys.Shift) == Keys.Shift)
+                {
+                    // Shift + левая кнопка — быстрые флажки
+                    _game.AutoFlag(row, col);
+                }
+                else
+                {
+                    // Левая кнопка — быстрое открытие
+                    _game.Chord(row, col);
+                }
+            }
+            else
+            {
+                // Обычное открытие клетки
+                _game.Reveal(row, col);
+
+                if (!_timer.Enabled && !_game.IsGameOver)
+                    _timer.Start();
+            }
+        }
+        else if (e.Button == MouseButtons.Right)
+        {
+            if (!_game.Cells[row, col].IsRevealed)
+                _game.ToggleFlag(row, col);
+        }
+
+        UpdateBoard();
+        UpdateCounters();
+        CheckEnd();
     }
+
+
     private void UpdateBoard()
     {
         for(int r=0;r<_game.Difficulty.Rows;r++)for(int c=0;c<_game.Difficulty.Columns;c++){
